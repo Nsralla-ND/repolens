@@ -1,0 +1,215 @@
+import { useState, type FormEvent } from 'react'
+import './App.css'
+interface GitHubProfile {
+  login: string
+  name: string | null
+  avatar_url: string
+  bio: string | null
+  html_url: string
+  blog: string | null
+  location: string | null
+  followers: number
+  following: number
+  public_repos: number
+  created_at: string
+}
+
+function App() {
+  const [username, setUsername] = useState('')
+  const [profile, setProfile] = useState<GitHubProfile | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+
+    const cleanUsername = username.trim()
+
+    if (!cleanUsername) {
+      setError('Please enter a GitHub username.')
+      return
+    }
+
+    setLoading(true)
+    setError('')
+    setProfile(null)
+
+    try {
+      const response = await fetch(
+        `https://api.github.com/users/${encodeURIComponent(cleanUsername)}`,
+        {
+          headers: {
+            Accept: 'application/vnd.github+json',
+          },
+        },
+      )
+
+      if (response.status === 404) {
+        throw new Error('GitHub user not found.')
+      }
+
+      if (response.status === 403) {
+        throw new Error(
+          'GitHub API limit reached. Please wait and try again later.',
+        )
+      }
+
+      if (!response.ok) {
+        throw new Error('Something went wrong while loading the profile.')
+      }
+
+      const data: GitHubProfile = await response.json()
+
+      setProfile(data)
+    } catch (error) {
+      if (error instanceof Error) {
+        setError(error.message)
+      } else {
+        setError('Something went wrong.')
+      }
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <main className="app">
+      <nav className="navbar">
+        <a className="logo" href="/">
+          Repo<span>Lens</span>
+        </a>
+
+        <a
+          className="github-link"
+          href="https://github.com/Nsralla-ND"
+          target="_blank"
+          rel="noreferrer"
+        >
+          My GitHub
+        </a>
+      </nav>
+
+      <section className="hero">
+        <div className="badge">GitHub Portfolio Analyzer</div>
+
+        <h1>
+          Make your GitHub profile
+          <span> employer-ready.</span>
+        </h1>
+
+        <p className="hero-description">
+          Enter a GitHub username to analyze the profile, review its
+          repositories, and receive practical improvement suggestions.
+        </p>
+
+        <form className="search-form" onSubmit={handleSubmit}>
+          <label htmlFor="username">GitHub username</label>
+
+          <div className="search-box">
+            <span className="username-symbol">@</span>
+
+            <input
+              id="username"
+              type="text"
+              placeholder="Nsralla-ND"
+              value={username}
+              onChange={(event) => setUsername(event.target.value)}
+            />
+
+            <button type="submit" disabled={loading}>
+              {loading ? 'Analyzing...' : 'Analyze profile'}
+            </button>
+          </div>
+        </form>
+
+        {error && <p className="error-message">{error}</p>}
+
+        {profile && (
+          <section className="profile-card">
+            <img
+              className="profile-avatar"
+              src={profile.avatar_url}
+              alt={`${profile.login}'s avatar`}
+            />
+
+            <div className="profile-information">
+              <p className="profile-username">@{profile.login}</p>
+
+              <h2>{profile.name || profile.login}</h2>
+
+              <p className="profile-bio">
+                {profile.bio || 'This user has not added a bio yet.'}
+              </p>
+
+              <div className="profile-details">
+                {profile.location && <span>📍 {profile.location}</span>}
+
+                <span>
+                  Joined{' '}
+                  {new Date(profile.created_at).toLocaleDateString('en-US', {
+                    month: 'short',
+                    year: 'numeric',
+                  })}
+                </span>
+              </div>
+
+              <div className="profile-statistics">
+                <div>
+                  <strong>{profile.public_repos}</strong>
+                  <span>Repositories</span>
+                </div>
+
+                <div>
+                  <strong>{profile.followers}</strong>
+                  <span>Followers</span>
+                </div>
+
+                <div>
+                  <strong>{profile.following}</strong>
+                  <span>Following</span>
+                </div>
+              </div>
+
+              <a
+                className="view-profile-button"
+                href={profile.html_url}
+                target="_blank"
+                rel="noreferrer"
+              >
+                View GitHub profile
+              </a>
+            </div>
+          </section>
+        )}
+
+        {!profile && (
+          <div className="features">
+            <article>
+              <span>01</span>
+              <h2>Profile score</h2>
+              <p>See how complete and professional your GitHub profile is.</p>
+            </article>
+
+            <article>
+              <span>02</span>
+              <h2>Repository review</h2>
+              <p>
+                Find missing descriptions, READMEs, licenses, and live demos.
+              </p>
+            </article>
+
+            <article>
+              <span>03</span>
+              <h2>Clear recommendations</h2>
+              <p>
+                Receive practical steps for improving your developer portfolio.
+              </p>
+            </article>
+          </div>
+        )}
+      </section>
+    </main>
+  )
+}
+
+export default App
