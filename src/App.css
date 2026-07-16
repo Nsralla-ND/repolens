@@ -384,7 +384,14 @@ h1 span {
   font-size: 0.75rem;
   font-weight: 800;
 }
-
+.best-repository-label {
+  padding: 6px 9px;
+  border-radius: 8px;
+  color: #fde68a;
+  background: rgba(161, 98, 7, 0.24);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
 .repository-card h3 {
   margin: 0;
   color: #f8fafc;

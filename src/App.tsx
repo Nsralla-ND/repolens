@@ -272,6 +272,16 @@ function App() {
   profile && repositories.length > 0
     ? generateRecommendations(profile, repositories)
     : []
+    const bestRepositoryId =
+  repositories.length > 0
+    ? [...repositories]
+        .filter((repository) => !repository.fork && !repository.archived)
+        .sort(
+          (firstRepository, secondRepository) =>
+            calculateRepositoryScore(secondRepository) -
+            calculateRepositoryScore(firstRepository),
+        )[0]?.id
+    : null
     
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -578,6 +588,10 @@ setRepositories(repositoriesWithReadmes)
     <span className="repository-score">
       {calculateRepositoryScore(repository)}/100
     </span>
+    
+    {repository.id === bestRepositoryId && (
+  <span className="best-repository-label">Best project</span>
+)}
 
     {repository.archived && (
       <span className="archived-label">Archived</span>
