@@ -13,10 +13,27 @@ interface GitHubProfile {
   public_repos: number
   created_at: string
 }
+interface GitHubRepository {
+  id: number
+  name: string
+  html_url: string
+  description: string | null
+  homepage: string | null
+  language: string | null
+  stargazers_count: number
+  forks_count: number
+  fork: boolean
+  archived: boolean
+  updated_at: string
+  license: {
+    name: string
+  } | null
+}
 
 function App() {
   const [username, setUsername] = useState('')
   const [profile, setProfile] = useState<GitHubProfile | null>(null)
+  const [repositories, setRepositories] = useState<GitHubRepository[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -33,6 +50,7 @@ function App() {
     setLoading(true)
     setError('')
     setProfile(null)
+    setRepositories([])
 
     try {
       const response = await fetch(
@@ -60,7 +78,26 @@ function App() {
 
       const data: GitHubProfile = await response.json()
 
-      setProfile(data)
+      const repositoriesResponse = await fetch(
+  `https://api.github.com/users/${encodeURIComponent(
+    cleanUsername,
+  )}/repos?sort=updated&direction=desc&per_page=10`,
+  {
+    headers: {
+      Accept: 'application/vnd.github+json',
+    },
+  },
+)
+
+if (!repositoriesResponse.ok) {
+  throw new Error('The profile loaded, but its repositories did not.')
+}
+
+const repositoriesData: GitHubRepository[] =
+  await repositoriesResponse.json()
+
+setProfile(data)
+setRepositories(repositoriesData)
     } catch (error) {
       if (error instanceof Error) {
         setError(error.message)
@@ -125,6 +162,7 @@ function App() {
         {error && <p className="error-message">{error}</p>}
 
         {profile && (
+          <>
           <section className="profile-card">
             <img
               className="profile-avatar"
@@ -180,7 +218,14 @@ function App() {
               </a>
             </div>
           </section>
+
+          <p className="repository-test">
+  Successfully loaded {repositories.length} repositories.
+</p>
+          
+            </>
         )}
+        
 
         {!profile && (
           <div className="features">
