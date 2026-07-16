@@ -263,7 +263,34 @@ function generateRecommendations(
     },
   ]
 }
+function getGitHubErrorMessage(
+  response: Response,
+  fallbackMessage: string,
+): string {
+  if (response.status === 404) {
+    return 'GitHub user not found.'
+  }
 
+  if (response.status === 403 || response.status === 429) {
+    const resetValue = response.headers.get('x-ratelimit-reset')
+
+    if (resetValue) {
+      const resetTime = new Date(Number(resetValue) * 1000)
+
+      return `GitHub API limit reached. Try again after ${resetTime.toLocaleTimeString(
+        [],
+        {
+          hour: '2-digit',
+          minute: '2-digit',
+        },
+      )}.`
+    }
+
+    return 'GitHub API limit reached. Please wait and try again later.'
+  }
+
+  return fallbackMessage
+}
 function App() {
   const [username, setUsername] = useState('')
   const [profile, setProfile] = useState<GitHubProfile | null>(null)
@@ -318,19 +345,14 @@ function App() {
         },
       )
 
-      if (response.status === 404) {
-        throw new Error('GitHub user not found.')
-      }
-
-      if (response.status === 403) {
-        throw new Error(
-          'GitHub API limit reached. Please wait and try again later.',
-        )
-      }
-
       if (!response.ok) {
-        throw new Error('Something went wrong while loading the profile.')
-      }
+  throw new Error(
+    getGitHubErrorMessage(
+      response,
+      'Something went wrong while loading the profile.',
+    ),
+  )
+}
 
       const data: GitHubProfile = await response.json()
       const profileReadmeResponse = await fetch(
@@ -367,38 +389,49 @@ const profileWithReadme: GitHubProfile = {
 )
 
 if (!repositoriesResponse.ok) {
-  throw new Error('The profile loaded, but its repositories did not.')
+  throw new Error(
+    getGitHubErrorMessage(
+      repositoriesResponse,
+      'The profile loaded, but its repositories did not.',
+    ),
+  )
 }
 
 const repositoriesData: GitHubRepository[] =
   await repositoriesResponse.json()
 
-const repositoriesWithReadmes = await Promise.all(
-  repositoriesData.map(async (repository) => {
-    const readmeResponse = await fetch(
-      `https://api.github.com/repos/${encodeURIComponent(
-        data.login,
-      )}/${encodeURIComponent(repository.name)}/readme`,
-      {
-        headers: {
-          Accept: 'application/vnd.github+json',
-        },
+
+const repositoriesWithReadmes: GitHubRepository[] = []
+
+for (const repository of repositoriesData) {
+  const readmeResponse = await fetch(
+    `https://api.github.com/repos/${encodeURIComponent(
+      data.login,
+    )}/${encodeURIComponent(repository.name)}/readme`,
+    {
+      headers: {
+        Accept: 'application/vnd.github+json',
       },
+    },
+  )
+
+  if (
+    readmeResponse.status === 403 ||
+    readmeResponse.status === 429
+  ) {
+    throw new Error(
+      getGitHubErrorMessage(
+        readmeResponse,
+        'GitHub API limit reached while checking repository READMEs.',
+      ),
     )
+  }
 
-    if (readmeResponse.status === 403) {
-      throw new Error(
-        'GitHub API limit reached. Please wait and try again later.',
-      )
-    }
-
-    return {
-      ...repository,
-      has_readme: readmeResponse.ok,
-    }
-  }),
-)
-
+  repositoriesWithReadmes.push({
+    ...repository,
+    has_readme: readmeResponse.ok,
+  })
+}
 setProfile(profileWithReadme)
 setRepositories(repositoriesWithReadmes)
     } catch (error) {
@@ -461,8 +494,19 @@ setRepositories(repositoriesWithReadmes)
             </button>
           </div>
         </form>
+{loading && (
+  <div className="loading-message" role="status" aria-live="polite">
+    <span className="loading-spinner" />
+    Analyzing the GitHub profile...
+  </div>
+)}
 
-        {error && <p className="error-message">{error}</p>}
+{error && (
+  <p className="error-message" role="alert">
+    {error}
+  </p>
+)}
+        
 
         {profile && (
           <>
