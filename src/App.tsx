@@ -34,6 +34,12 @@ interface PortfolioScore {
   completedChecks: number
   totalChecks: number
 }
+interface Recommendation {
+  title: string
+  description: string
+  completed: boolean
+  points: number
+}
 
 function calculatePortfolioScore(
   profile: GitHubProfile,
@@ -101,6 +107,108 @@ function calculatePortfolioScore(
     totalChecks: 10,
   }
 }
+function generateRecommendations(
+  profile: GitHubProfile,
+  repositories: GitHubRepository[],
+): Recommendation[] {
+  const repositoriesWithDescriptions = repositories.filter(
+    (repository) => Boolean(repository.description),
+  ).length
+
+  const repositoriesWithLicenses = repositories.filter(
+    (repository) => Boolean(repository.license),
+  ).length
+
+  const repositoriesWithLiveDemos = repositories.filter(
+    (repository) => Boolean(repository.homepage),
+  ).length
+
+  const languages = new Set(
+    repositories
+      .map((repository) => repository.language)
+      .filter((language): language is string => Boolean(language)),
+  )
+
+  const ninetyDaysAgo = new Date()
+  ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90)
+
+  const hasRecentActivity = repositories.some(
+    (repository) => new Date(repository.updated_at) >= ninetyDaysAgo,
+  )
+
+  return [
+    {
+      title: 'Add a profile bio',
+      description:
+        'Explain what you study, what you build, and which technologies you use.',
+      completed: Boolean(profile.bio),
+      points: 15,
+    },
+    {
+      title: 'Add a portfolio or LinkedIn link',
+      description:
+        'Add a website or LinkedIn profile to the website field on GitHub.',
+      completed: Boolean(profile.blog),
+      points: 10,
+    },
+    {
+      title: 'Add your location',
+      description:
+        'A general location helps recruiters understand where you are based.',
+      completed: Boolean(profile.location),
+      points: 5,
+    },
+    {
+      title: 'Create at least three public repositories',
+      description:
+        'Show multiple examples of your work instead of relying on one project.',
+      completed: profile.public_repos >= 3,
+      points: 10,
+    },
+    {
+      title: 'Add descriptions to at least three repositories',
+      description:
+        'Repository descriptions should explain the project in one clear sentence.',
+      completed: repositoriesWithDescriptions >= 3,
+      points: 15,
+    },
+    {
+      title: 'Add a license',
+      description:
+        'Add a license to at least one original project.',
+      completed: repositoriesWithLicenses >= 1,
+      points: 10,
+    },
+    {
+      title: 'Deploy at least one project',
+      description:
+        'Add a live demo link so employers can test your work immediately.',
+      completed: repositoriesWithLiveDemos >= 1,
+      points: 10,
+    },
+    {
+      title: 'Show more than one programming language',
+      description:
+        'Use at least two languages across your public projects.',
+      completed: languages.size >= 2,
+      points: 10,
+    },
+    {
+      title: 'Keep your profile active',
+      description:
+        'Update or publish a repository within the last 90 days.',
+      completed: hasRecentActivity,
+      points: 10,
+    },
+    {
+      title: 'Build an original project',
+      description:
+        'Your profile should contain at least one repository that is not a fork.',
+      completed: repositories.some((repository) => !repository.fork),
+      points: 5,
+    },
+  ]
+}
 
 function App() {
   const [username, setUsername] = useState('')
@@ -114,6 +222,11 @@ function App() {
   profile && repositories.length > 0
     ? calculatePortfolioScore(profile, repositories)
     : null
+    const recommendations =
+  profile && repositories.length > 0
+    ? generateRecommendations(profile, repositories)
+    : []
+    
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -124,6 +237,7 @@ function App() {
       setError('Please enter a GitHub username.')
       return
     }
+    
 
     setLoading(true)
     setError('')
@@ -323,6 +437,45 @@ setRepositories(repositoriesData)
       <small>
         This score measures profile completeness, not developer skill.
       </small>
+    </div>
+  </section>
+)}
+{recommendations.length > 0 && (
+  <section className="recommendations-section">
+    <div className="recommendations-heading">
+      <div>
+        <p className="section-label">Improvement plan</p>
+        <h2>How to improve this portfolio</h2>
+      </div>
+
+      <span>
+        {recommendations.filter((item) => item.completed).length} of{' '}
+        {recommendations.length} completed
+      </span>
+    </div>
+
+    <div className="recommendations-list">
+      {recommendations.map((recommendation) => (
+        <article
+          className={`recommendation-card ${
+            recommendation.completed ? 'completed' : ''
+          }`}
+          key={recommendation.title}
+        >
+          <div className="recommendation-status">
+            {recommendation.completed ? '✓' : '!'}
+          </div>
+
+          <div className="recommendation-content">
+            <div className="recommendation-title-row">
+              <h3>{recommendation.title}</h3>
+              <span>{recommendation.points} points</span>
+            </div>
+
+            <p>{recommendation.description}</p>
+          </div>
+        </article>
+      ))}
     </div>
   </section>
 )}

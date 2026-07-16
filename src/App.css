@@ -528,7 +528,107 @@ h1 span {
 .score-information small {
   color: #64748b;
 }
+.recommendations-section {
+  width: min(960px, 100%);
+  margin: 70px auto 0;
+  text-align: left;
+}
+
+.recommendations-heading {
+  margin-bottom: 24px;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.recommendations-heading h2 {
+  margin: 0;
+  color: #f8fafc;
+  font-size: 2rem;
+}
+
+.recommendations-heading > span {
+  color: #94a3b8;
+  font-size: 0.9rem;
+}
+
+.recommendations-list {
+  display: grid;
+  gap: 12px;
+}
+
+.recommendation-card {
+  padding: 20px;
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  border: 1px solid #334155;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.75);
+}
+
+.recommendation-card.completed {
+  opacity: 0.65;
+}
+
+.recommendation-status {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: #f8fafc;
+  background: #7c3aed;
+  font-weight: 900;
+}
+
+.recommendation-card.completed .recommendation-status {
+  background: #166534;
+}
+
+.recommendation-content {
+  min-width: 0;
+  flex: 1;
+}
+
+.recommendation-title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.recommendation-title-row h3 {
+  margin: 0;
+  color: #f8fafc;
+  font-size: 1rem;
+}
+
+.recommendation-title-row span {
+  flex-shrink: 0;
+  color: #a78bfa;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.recommendation-content p {
+  margin: 8px 0 0;
+  color: #94a3b8;
+  line-height: 1.6;
+}
 @media (max-width: 700px) {
+  .recommendations-heading {
+  align-items: flex-start;
+  flex-direction: column;
+}
+
+.recommendation-title-row {
+  flex-direction: column;
+  gap: 6px;
+}
   .score-section {
   flex-direction: column;
   text-align: center;
