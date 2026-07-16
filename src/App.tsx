@@ -56,10 +56,15 @@ function calculatePortfolioScore(
     }
   }
 
-  completeCheck(Boolean(profile.bio), 15)
+  completeCheck(Boolean(profile.bio), 10)
   completeCheck(Boolean(profile.blog), 10)
   completeCheck(Boolean(profile.location), 5)
-  completeCheck(profile.public_repos >= 3, 10)
+  completeCheck(repositoriesWithDescriptions >= 3, 10)
+  const repositoriesWithReadmes = repositories.filter(
+  (repository) => repository.has_readme,
+).length
+
+completeCheck(repositoriesWithReadmes >= 3, 10)
 
   const repositoriesWithDescriptions = repositories.filter(
     (repository) => Boolean(repository.description),
@@ -105,7 +110,7 @@ function calculatePortfolioScore(
   return {
     score,
     completedChecks,
-    totalChecks: 10,
+    totalChecks: 11,
   }
 }
 function generateRecommendations(
@@ -115,6 +120,9 @@ function generateRecommendations(
   const repositoriesWithDescriptions = repositories.filter(
     (repository) => Boolean(repository.description),
   ).length
+  const repositoriesWithReadmes = repositories.filter(
+  (repository) => repository.has_readme,
+).length
 
   const repositoriesWithLicenses = repositories.filter(
     (repository) => Boolean(repository.license),
@@ -143,7 +151,7 @@ function generateRecommendations(
       description:
         'Explain what you study, what you build, and which technologies you use.',
       completed: Boolean(profile.bio),
-      points: 15,
+      points: 10,
     },
     {
       title: 'Add a portfolio or LinkedIn link',
@@ -164,8 +172,15 @@ function generateRecommendations(
       description:
         'Show multiple examples of your work instead of relying on one project.',
       completed: profile.public_repos >= 3,
-      points: 10,
+      points: 15,
     },
+    {
+  title: 'Add READMEs to at least three repositories',
+  description:
+    'Explain what each project does, how to install it, and how to use it.',
+  completed: repositoriesWithReadmes >= 3,
+  points: 10,
+},
     {
       title: 'Add descriptions to at least three repositories',
       description:
