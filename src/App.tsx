@@ -14,7 +14,8 @@ interface GitHubProfile {
   created_at: string
 }
 interface GitHubRepository {
-  id: number
+  has_readme?: boolean
+  id: number  
   name: string
   html_url: string
   description: string | null
@@ -288,8 +289,34 @@ if (!repositoriesResponse.ok) {
 const repositoriesData: GitHubRepository[] =
   await repositoriesResponse.json()
 
+const repositoriesWithReadmes = await Promise.all(
+  repositoriesData.map(async (repository) => {
+    const readmeResponse = await fetch(
+      `https://api.github.com/repos/${encodeURIComponent(
+        data.login,
+      )}/${encodeURIComponent(repository.name)}/readme`,
+      {
+        headers: {
+          Accept: 'application/vnd.github+json',
+        },
+      },
+    )
+
+    if (readmeResponse.status === 403) {
+      throw new Error(
+        'GitHub API limit reached. Please wait and try again later.',
+      )
+    }
+
+    return {
+      ...repository,
+      has_readme: readmeResponse.ok,
+    }
+  }),
+)
+
 setProfile(data)
-setRepositories(repositoriesData)
+setRepositories(repositoriesWithReadmes)
     } catch (error) {
       if (error instanceof Error) {
         setError(error.message)
@@ -519,7 +546,13 @@ setRepositories(repositoriesData)
                 ? repository.license.name
                 : 'No license'}
             </span>
-
+<span
+  className={
+    repository.has_readme ? 'status-good' : 'status-missing'
+  }
+>
+  {repository.has_readme ? 'README' : 'No README'}
+</span>
             {repository.fork && <span>Fork</span>}
           </div>
 
