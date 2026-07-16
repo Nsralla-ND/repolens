@@ -56,41 +56,27 @@ function calculatePortfolioScore(
     }
   }
 
-  completeCheck(Boolean(profile.bio), 10)
-  completeCheck(Boolean(profile.blog), 10)
-  completeCheck(Boolean(profile.location), 5)
-  completeCheck(repositoriesWithDescriptions >= 3, 10)
-  const repositoriesWithReadmes = repositories.filter(
-  (repository) => repository.has_readme,
-).length
-
-completeCheck(repositoriesWithReadmes >= 3, 10)
-
   const repositoriesWithDescriptions = repositories.filter(
     (repository) => Boolean(repository.description),
   ).length
 
-  completeCheck(repositoriesWithDescriptions >= 3, 15)
+  const repositoriesWithReadmes = repositories.filter(
+    (repository) => repository.has_readme,
+  ).length
 
   const repositoriesWithLicenses = repositories.filter(
     (repository) => Boolean(repository.license),
   ).length
 
-  completeCheck(repositoriesWithLicenses >= 1, 10)
-
   const repositoriesWithLiveDemos = repositories.filter(
     (repository) => Boolean(repository.homepage),
   ).length
-
-  completeCheck(repositoriesWithLiveDemos >= 1, 10)
 
   const languages = new Set(
     repositories
       .map((repository) => repository.language)
       .filter((language): language is string => Boolean(language)),
   )
-
-  completeCheck(languages.size >= 2, 10)
 
   const ninetyDaysAgo = new Date()
   ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90)
@@ -99,12 +85,20 @@ completeCheck(repositoriesWithReadmes >= 3, 10)
     (repository) => new Date(repository.updated_at) >= ninetyDaysAgo,
   )
 
-  completeCheck(hasRecentActivity, 10)
-
   const hasOriginalRepository = repositories.some(
     (repository) => !repository.fork,
   )
 
+  completeCheck(Boolean(profile.bio), 10)
+  completeCheck(Boolean(profile.blog), 10)
+  completeCheck(Boolean(profile.location), 5)
+  completeCheck(profile.public_repos >= 3, 10)
+  completeCheck(repositoriesWithDescriptions >= 3, 10)
+  completeCheck(repositoriesWithReadmes >= 3, 10)
+  completeCheck(repositoriesWithLicenses >= 1, 10)
+  completeCheck(repositoriesWithLiveDemos >= 1, 10)
+  completeCheck(languages.size >= 2, 10)
+  completeCheck(hasRecentActivity, 10)
   completeCheck(hasOriginalRepository, 5)
 
   return {
@@ -112,6 +106,42 @@ completeCheck(repositoriesWithReadmes >= 3, 10)
     completedChecks,
     totalChecks: 11,
   }
+}
+function calculateRepositoryScore(repository: GitHubRepository): number {
+  let score = 0
+
+  if (repository.description) {
+    score += 20
+  }
+
+  if (repository.has_readme) {
+    score += 25
+  }
+
+  if (repository.license) {
+    score += 15
+  }
+
+  if (repository.homepage) {
+    score += 15
+  }
+
+  if (repository.language) {
+    score += 10
+  }
+
+  if (!repository.fork) {
+    score += 10
+  }
+
+  const ninetyDaysAgo = new Date()
+  ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90)
+
+  if (new Date(repository.updated_at) >= ninetyDaysAgo) {
+    score += 5
+  }
+
+  return score
 }
 function generateRecommendations(
   profile: GitHubProfile,
@@ -542,12 +572,18 @@ setRepositories(repositoriesWithReadmes)
       {repositories.map((repository) => (
         <article className="repository-card" key={repository.id}>
           <div className="repository-card-header">
-            <h3>{repository.name}</h3>
+  <h3>{repository.name}</h3>
 
-            {repository.archived && (
-              <span className="archived-label">Archived</span>
-            )}
-          </div>
+  <div className="repository-score-group">
+    <span className="repository-score">
+      {calculateRepositoryScore(repository)}/100
+    </span>
+
+    {repository.archived && (
+      <span className="archived-label">Archived</span>
+    )}
+  </div>
+</div>
 
           <p className="repository-description">
             {repository.description || 'No description has been added.'}

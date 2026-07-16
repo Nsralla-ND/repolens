@@ -368,11 +368,21 @@ h1 span {
   background: rgba(15, 23, 42, 0.75);
 }
 
-.repository-card-header {
+.repository-score-group {
+  flex-shrink: 0;
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
+  align-items: center;
+  gap: 8px;
+}
+
+.repository-score {
+  padding: 6px 9px;
+  border: 1px solid rgba(139, 92, 246, 0.45);
+  border-radius: 8px;
+  color: #c4b5fd;
+  background: rgba(124, 58, 237, 0.14);
+  font-size: 0.75rem;
+  font-weight: 800;
 }
 
 .repository-card h3 {
