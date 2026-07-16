@@ -219,9 +219,90 @@ setRepositories(repositoriesData)
             </div>
           </section>
 
-          <p className="repository-test">
-  Successfully loaded {repositories.length} repositories.
-</p>
+          <section className="repositories-section">
+  <div className="repositories-heading">
+    <div>
+      <p className="section-label">Repository review</p>
+      <h2>Recently updated repositories</h2>
+    </div>
+
+    <span>{repositories.length} repositories</span>
+  </div>
+
+  {repositories.length === 0 ? (
+    <p className="empty-message">
+      This user does not have any public repositories.
+    </p>
+  ) : (
+    <div className="repositories-grid">
+      {repositories.map((repository) => (
+        <article className="repository-card" key={repository.id}>
+          <div className="repository-card-header">
+            <h3>{repository.name}</h3>
+
+            {repository.archived && (
+              <span className="archived-label">Archived</span>
+            )}
+          </div>
+
+          <p className="repository-description">
+            {repository.description || 'No description has been added.'}
+          </p>
+
+          <div className="repository-tags">
+            <span>{repository.language || 'Unknown language'}</span>
+
+            <span>
+              {repository.license
+                ? repository.license.name
+                : 'No license'}
+            </span>
+
+            {repository.fork && <span>Fork</span>}
+          </div>
+
+          <div className="repository-details">
+            <span>★ {repository.stargazers_count}</span>
+
+            <span>Forks: {repository.forks_count}</span>
+
+            <span>
+              Updated{' '}
+              {new Date(repository.updated_at).toLocaleDateString(
+                'en-US',
+                {
+                  month: 'short',
+                  day: 'numeric',
+                  year: 'numeric',
+                },
+              )}
+            </span>
+          </div>
+
+          <div className="repository-links">
+            <a
+              href={repository.html_url}
+              target="_blank"
+              rel="noreferrer"
+            >
+              View repository
+            </a>
+
+            {repository.homepage && (
+              <a
+                href={repository.homepage}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Live demo
+              </a>
+            )}
+          </div>
+        </article>
+      ))}
+    </div>
+  )}
+</section>
           
             </>
         )}
