@@ -6,6 +6,11 @@ RepoLens is a GitHub portfolio analyzer for students and junior developers.
 
 Enter a GitHub username to receive a portfolio completeness score, repository quality scores, and practical recommendations for improving the profile.
 
+
+## Live Demo
+
+[Open RepoLens](https://repolens-ay495vvug-tmpt.vercel.app/)
+
 ## Features
 
 - Searches public GitHub profiles
