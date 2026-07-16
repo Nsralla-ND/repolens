@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import './App.css'
-interface GitHubProfile {
+export interface GitHubProfile {
   has_profile_readme?: boolean
   login: string
   name: string | null
@@ -14,7 +14,7 @@ interface GitHubProfile {
   public_repos: number
   created_at: string
 }
-interface GitHubRepository {
+export interface GitHubRepository {
   has_readme?: boolean
   id: number  
   name: string
@@ -43,7 +43,7 @@ interface Recommendation {
   points: number
 }
 
-function calculatePortfolioScore(
+export function calculatePortfolioScore(
   profile: GitHubProfile,
   repositories: GitHubRepository[],
 ): PortfolioScore {
@@ -91,16 +91,17 @@ function calculatePortfolioScore(
   )
 
   completeCheck(Boolean(profile.bio), 10)
-  completeCheck(Boolean(profile.blog), 10)
-  completeCheck(Boolean(profile.location), 5)
-  completeCheck(profile.public_repos >= 3, 10)
-  completeCheck(repositoriesWithDescriptions >= 3, 10)
-  completeCheck(repositoriesWithReadmes >= 3, 10)
-  completeCheck(repositoriesWithLicenses >= 1, 10)
-  completeCheck(repositoriesWithLiveDemos >= 1, 10)
-  completeCheck(languages.size >= 2, 10)
-  completeCheck(hasRecentActivity, 10)
-  completeCheck(hasOriginalRepository, 5)
+completeCheck(Boolean(profile.blog), 5)
+completeCheck(Boolean(profile.location), 5)
+completeCheck(Boolean(profile.has_profile_readme), 10)
+completeCheck(profile.public_repos >= 3, 5)
+completeCheck(repositoriesWithDescriptions >= 3, 10)
+completeCheck(repositoriesWithReadmes >= 3, 15)
+completeCheck(repositoriesWithLicenses >= 1, 10)
+completeCheck(repositoriesWithLiveDemos >= 1, 10)
+completeCheck(languages.size >= 2, 10)
+completeCheck(hasRecentActivity, 5)
+completeCheck(hasOriginalRepository, 5)
 
   return {
     score,
@@ -108,7 +109,7 @@ function calculatePortfolioScore(
     totalChecks: 12,
   }
 }
-function calculateRepositoryScore(repository: GitHubRepository): number {
+export function calculateRepositoryScore(repository: GitHubRepository): number {
   let score = 0
 
   if (repository.description) {
@@ -144,7 +145,7 @@ function calculateRepositoryScore(repository: GitHubRepository): number {
 
   return score
 }
-function generateRecommendations(
+export function generateRecommendations(
   profile: GitHubProfile,
   repositories: GitHubRepository[],
 ): Recommendation[] {
