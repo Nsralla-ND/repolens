@@ -29,6 +29,78 @@ interface GitHubRepository {
     name: string
   } | null
 }
+interface PortfolioScore {
+  score: number
+  completedChecks: number
+  totalChecks: number
+}
+
+function calculatePortfolioScore(
+  profile: GitHubProfile,
+  repositories: GitHubRepository[],
+): PortfolioScore {
+  let score = 0
+  let completedChecks = 0
+
+  const completeCheck = (condition: boolean, points: number) => {
+    if (condition) {
+      score += points
+      completedChecks += 1
+    }
+  }
+
+  completeCheck(Boolean(profile.bio), 15)
+  completeCheck(Boolean(profile.blog), 10)
+  completeCheck(Boolean(profile.location), 5)
+  completeCheck(profile.public_repos >= 3, 10)
+
+  const repositoriesWithDescriptions = repositories.filter(
+    (repository) => Boolean(repository.description),
+  ).length
+
+  completeCheck(repositoriesWithDescriptions >= 3, 15)
+
+  const repositoriesWithLicenses = repositories.filter(
+    (repository) => Boolean(repository.license),
+  ).length
+
+  completeCheck(repositoriesWithLicenses >= 1, 10)
+
+  const repositoriesWithLiveDemos = repositories.filter(
+    (repository) => Boolean(repository.homepage),
+  ).length
+
+  completeCheck(repositoriesWithLiveDemos >= 1, 10)
+
+  const languages = new Set(
+    repositories
+      .map((repository) => repository.language)
+      .filter((language): language is string => Boolean(language)),
+  )
+
+  completeCheck(languages.size >= 2, 10)
+
+  const ninetyDaysAgo = new Date()
+  ninetyDaysAgo.setDate(ninetyDaysAgo.getDate() - 90)
+
+  const hasRecentActivity = repositories.some(
+    (repository) => new Date(repository.updated_at) >= ninetyDaysAgo,
+  )
+
+  completeCheck(hasRecentActivity, 10)
+
+  const hasOriginalRepository = repositories.some(
+    (repository) => !repository.fork,
+  )
+
+  completeCheck(hasOriginalRepository, 5)
+
+  return {
+    score,
+    completedChecks,
+    totalChecks: 10,
+  }
+}
 
 function App() {
   const [username, setUsername] = useState('')
@@ -36,6 +108,12 @@ function App() {
   const [repositories, setRepositories] = useState<GitHubRepository[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+
+  
+  const portfolioScore =
+  profile && repositories.length > 0
+    ? calculatePortfolioScore(profile, repositories)
+    : null
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -218,6 +296,37 @@ setRepositories(repositoriesData)
               </a>
             </div>
           </section>
+          {portfolioScore && (
+  <section className="score-section">
+    <div className="score-circle">
+      <strong>{portfolioScore.score}</strong>
+      <span>/ 100</span>
+    </div>
+
+    <div className="score-information">
+      <p className="section-label">Portfolio completeness</p>
+
+      <h2>Your GitHub portfolio score</h2>
+
+      <p>
+        Your profile passed {portfolioScore.completedChecks} of{' '}
+        {portfolioScore.totalChecks} portfolio checks.
+      </p>
+
+      <div className="score-progress">
+        <div
+          className="score-progress-fill"
+          style={{ width: `${portfolioScore.score}%` }}
+        />
+      </div>
+
+      <small>
+        This score measures profile completeness, not developer skill.
+      </small>
+    </div>
+  </section>
+)}
+
 
           <section className="repositories-section">
   <div className="repositories-heading">
