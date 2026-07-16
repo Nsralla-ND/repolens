@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import './App.css'
 interface GitHubProfile {
+  has_profile_readme?: boolean
   login: string
   name: string | null
   avatar_url: string
@@ -104,7 +105,7 @@ function calculatePortfolioScore(
   return {
     score,
     completedChecks,
-    totalChecks: 11,
+    totalChecks: 12,
   }
 }
 function calculateRepositoryScore(repository: GitHubRepository): number {
@@ -188,7 +189,7 @@ function generateRecommendations(
       description:
         'Add a website or LinkedIn profile to the website field on GitHub.',
       completed: Boolean(profile.blog),
-      points: 10,
+      points: 5,
     },
     {
       title: 'Add your location',
@@ -198,18 +199,25 @@ function generateRecommendations(
       points: 5,
     },
     {
+  title: 'Create a GitHub profile README',
+  description:
+    'Create a public repository with the exact same name as your GitHub username.',
+  completed: Boolean(profile.has_profile_readme),
+  points: 10,
+},
+    {
       title: 'Create at least three public repositories',
       description:
         'Show multiple examples of your work instead of relying on one project.',
       completed: profile.public_repos >= 3,
-      points: 15,
+      points: 5,
     },
     {
   title: 'Add READMEs to at least three repositories',
   description:
     'Explain what each project does, how to install it, and how to use it.',
   completed: repositoriesWithReadmes >= 3,
-  points: 10,
+  points: 15,
 },
     {
       title: 'Add descriptions to at least three repositories',
@@ -244,7 +252,7 @@ function generateRecommendations(
       description:
         'Update or publish a repository within the last 90 days.',
       completed: hasRecentActivity,
-      points: 10,
+      points: 5,
     },
     {
       title: 'Build an original project',
@@ -325,6 +333,27 @@ function App() {
       }
 
       const data: GitHubProfile = await response.json()
+      const profileReadmeResponse = await fetch(
+  `https://api.github.com/repos/${encodeURIComponent(
+    data.login,
+  )}/${encodeURIComponent(data.login)}/readme`,
+  {
+    headers: {
+      Accept: 'application/vnd.github+json',
+    },
+  },
+)
+
+if (profileReadmeResponse.status === 403) {
+  throw new Error(
+    'GitHub API limit reached. Please wait and try again later.',
+  )
+}
+
+const profileWithReadme: GitHubProfile = {
+  ...data,
+  has_profile_readme: profileReadmeResponse.ok,
+}
 
       const repositoriesResponse = await fetch(
   `https://api.github.com/users/${encodeURIComponent(
@@ -370,7 +399,7 @@ const repositoriesWithReadmes = await Promise.all(
   }),
 )
 
-setProfile(data)
+setProfile(profileWithReadme)
 setRepositories(repositoriesWithReadmes)
     } catch (error) {
       if (error instanceof Error) {
@@ -454,16 +483,30 @@ setRepositories(repositoriesWithReadmes)
               </p>
 
               <div className="profile-details">
-                {profile.location && <span>📍 {profile.location}</span>}
+  {profile.location && (
+    <span>📍 {profile.location}</span>
+  )}
 
-                <span>
-                  Joined{' '}
-                  {new Date(profile.created_at).toLocaleDateString('en-US', {
-                    month: 'short',
-                    year: 'numeric',
-                  })}
-                </span>
-              </div>
+  <span>
+    Joined{' '}
+    {new Date(profile.created_at).toLocaleDateString('en-US', {
+      month: 'short',
+      year: 'numeric',
+    })}
+  </span>
+
+  <span
+    className={
+      profile.has_profile_readme
+        ? 'profile-status-good'
+        : 'profile-status-missing'
+    }
+  >
+    {profile.has_profile_readme
+      ? '✓ Profile README'
+      : '✕ No profile README'}
+  </span>
+</div>
 
               <div className="profile-statistics">
                 <div>
